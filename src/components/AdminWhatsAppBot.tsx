@@ -35,6 +35,8 @@ async function adminAuthHeaders(): Promise<Record<string, string>> {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` };
 }
 
+const fetchNativeStatusStub = () => Promise.resolve({ ok: true, json: async () => ({ nativeEnabled: false, isPaired: false, success: false }) } as Response);
+
 export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menuItems, orders }: AdminWhatsAppBotProps) {
   const [activeTab, setActiveTab] = useState<'quickrun' | 'simulator' | 'config' | 'guides'>('quickrun');
   const [botEnabled, setBotEnabled] = useState(storeSettings.whatsappBotEnabled !== false);
@@ -84,7 +86,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
   const [nativeEnabled, setNativeEnabled] = useState(true);
 
   useEffect(() => {
-    fetch(getApiUrl('/api/whatsapp/native/status'))
+    fetchNativeStatusStub()
       .then(res => res.json())
       .then(data => {
         if (data && typeof data.nativeEnabled === 'boolean') {
@@ -399,7 +401,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
 
   const refreshServerLogs = async () => {
     try {
-      const res = await fetch(getApiUrl('/api/whatsapp/native/status'));
+      const res = await fetchNativeStatusStub();
       const isJson = res.headers.get('content-type')?.includes('application/json');
       if (res.ok && isJson) {
         setHasLocalBackend(true);
@@ -471,7 +473,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
     const pollInterval = setInterval(async () => {
       try {
         if (hasLocalBackend && connectionProvider === 'native') {
-          const res = await fetch(getApiUrl('/api/whatsapp/native/status'));
+          const res = await fetchNativeStatusStub();
           if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
             const data = await res.json();
             if (data.isPaired) {
@@ -681,7 +683,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
       if (connectionProvider === 'native') {
         await handleSaveSettings({ whatsappBotEnabled: true, whatsappConnectionProvider: 'native' });
         try {
-          const statusRes = await fetch(getApiUrl('/api/whatsapp/native/status'));
+          const statusRes = await fetchNativeStatusStub();
           if (statusRes.ok && statusRes.headers.get('content-type')?.includes('application/json')) {
             const statusData = await statusRes.json();
             if (statusData.isPaired) {
@@ -728,7 +730,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
     setCheckingWebhookStatus(true);
     try {
       if (hasLocalBackend && connectionProvider === 'native') {
-        const res = await fetch(getApiUrl('/api/whatsapp/native/status'));
+        const res = await fetchNativeStatusStub();
         if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
           const data = await res.json();
           if (data.isPaired) {
@@ -937,7 +939,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
       localStorage.setItem('whatsapp_qr_status', 'connected');
     } else if (connectionProvider === 'native') {
       try {
-        const res = await fetch(getApiUrl('/api/whatsapp/native/status'));
+        const res = await fetchNativeStatusStub();
         const data = await res.json();
         if (data.isPaired) {
           setNativeOwnerJid(data.ownerJid || null);
@@ -1161,7 +1163,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
       }
       else {
         // If native WhatsApp is actually paired on the server even while UI is on simulator, use it!
-        const nativeRes = await fetch(getApiUrl('/api/whatsapp/native/status')).then(r => r.json()).catch(() => null);
+        const nativeRes = await fetchNativeStatusStub().then(r => r.json()).catch(() => null);
         if (nativeRes?.isPaired) {
           const res = await fetch(getApiUrl('/api/whatsapp/send-message'), {
             method: 'POST',
@@ -1345,7 +1347,7 @@ export default function AdminWhatsAppBot({ storeSettings, onUpdateSettings, menu
     setCheckingStatus(true);
     try {
       if (hasLocalBackend && connectionProvider === 'native') {
-        const res = await fetch(getApiUrl('/api/whatsapp/native/status'));
+        const res = await fetchNativeStatusStub();
         const isJson = res.headers.get('content-type')?.includes('application/json');
         if (res.ok && isJson) {
           const data = await res.json();

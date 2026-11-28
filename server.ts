@@ -315,6 +315,15 @@ const greetedContacts = new Map<string, number>();
 const GREET_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const conversationPauseCache = new Map<string, { paused: boolean; expires: number }>();
 const processedWebhookMessageIds = new Set<string>();
+const botSentMessageIds = new Set<string>();
+function trackBotSentMessageId(msgId?: string) {
+  if (!msgId) return;
+  botSentMessageIds.add(msgId);
+  if (botSentMessageIds.size > 1000) {
+    const first = botSentMessageIds.values().next().value;
+    if (first) botSentMessageIds.delete(first);
+  }
+}
 
 // Determine response text based on incoming message
 function processIncomingMessage(userText: string, pushName: string = 'Cliente', senderKey?: string) {
