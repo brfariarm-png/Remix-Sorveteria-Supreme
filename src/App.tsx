@@ -1005,10 +1005,10 @@ export default function App() {
       const todaySchedule = storeSettings.weeklyHours.find(h => h.dayOfWeek === dayOfWeekKey);
       if (todaySchedule) {
         if (!todaySchedule.isOpen) return false;
-        const [openH, openM] = (todaySchedule.openTime || "11:00").split(':').map(Number);
-        const [closeH, closeM] = (todaySchedule.closeTime || "23:00").split(':').map(Number);
-        const openTotalMinutes = openH * 60 + openM;
-        const closeTotalMinutes = closeH * 60 + closeM;
+        const [openH, openM] = (todaySchedule.openTime || "00:00").split(':').map(Number);
+        const [closeH, closeM] = (todaySchedule.closeTime || "23:59").split(':').map(Number);
+        const openTotalMinutes = (isNaN(openH) ? 0 : openH) * 60 + (isNaN(openM) ? 0 : openM);
+        const closeTotalMinutes = (isNaN(closeH) ? 23 : closeH) * 60 + (isNaN(closeM) ? 59 : closeM);
         if (closeTotalMinutes > openTotalMinutes) {
           return currentMinutes >= openTotalMinutes && currentMinutes < closeTotalMinutes;
         } else {
@@ -1017,7 +1017,7 @@ export default function App() {
       }
     }
 
-    return false;
+    return true;
   }, [storeSettings.statusOverride, storeSettings.weeklyHours, currentMinutes, brasiliaTimeData.dayOfWeekIndex]);
   const todayHoursText = useMemo(() => {
     if (!storeSettings.weeklyHours || storeSettings.weeklyHours.length === 0) return 'Horário não configurado';
