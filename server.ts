@@ -1958,10 +1958,8 @@ async function processConversationBotMessage({
 
       if (storeOpen && sentGreetingOrClosed) {
         updatePayload.ultimaSaudacaoEm = FieldValue.serverTimestamp();
-        updatePayload.botPausado = true;
       } else if (!storeOpen && sentGreetingOrClosed) {
         updatePayload.ultimoAvisoFechadoEm = FieldValue.serverTimestamp();
-        updatePayload.botPausado = true;
       }
 
       transaction.set(convRef, updatePayload, { merge: true });
