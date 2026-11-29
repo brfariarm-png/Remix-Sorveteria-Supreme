@@ -998,7 +998,7 @@ export default function App() {
     if (storeSettings.statusOverride === 'open') return true;
     if (storeSettings.statusOverride === 'closed') return false;
 
-    // Check weekly schedule first if configured
+    // Check weekly schedule strictly
     if (storeSettings.weeklyHours && storeSettings.weeklyHours.length > 0) {
       const dayKeys = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'] as const;
       const dayOfWeekKey = dayKeys[brasiliaTimeData.dayOfWeekIndex];
@@ -1017,21 +1017,8 @@ export default function App() {
       }
     }
 
-    // Automatic calculation using dynamic ticking currentMinutes
-    const [openHour, openMin] = (storeSettings.openTime || "11:00").split(':').map(Number);
-    const [closeHour, closeMin] = (storeSettings.closeTime || "23:00").split(':').map(Number);
-    
-    const openTotalMinutes = openHour * 60 + openMin;
-    const closeTotalMinutes = closeHour * 60 + closeMin;
-
-    if (closeTotalMinutes > openTotalMinutes) {
-      // Normal range e.g. 11:00 to 23:00
-      return currentMinutes >= openTotalMinutes && currentMinutes < closeTotalMinutes;
-    } else {
-      // Overnight range e.g. 18:00 to 02:00
-      return currentMinutes >= openTotalMinutes || currentMinutes < closeTotalMinutes;
-    }
-  }, [storeSettings.statusOverride, storeSettings.openTime, storeSettings.closeTime, storeSettings.weeklyHours, currentMinutes, brasiliaTimeData.dayOfWeekIndex]);
+    return false;
+  }, [storeSettings.statusOverride, storeSettings.weeklyHours, currentMinutes, brasiliaTimeData.dayOfWeekIndex]);
 
   const [activeTab, setActiveTab] = useState<'menu' | 'tracker'>('menu');
   const [isPrinterConfigOpen, setIsPrinterConfigOpen] = useState(false);
@@ -5567,31 +5554,8 @@ E-mail: ${storeSettings.email}`;
                         🕒 Definições de Funcionamento
                       </h4>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="block text-[10px] font-black uppercase tracking-wide text-slate-500">Abertura Padrão</label>
-                          <input
-                            type="text"
-                            value={storeSettings.openTime}
-                            placeholder="Ex: 11:00"
-                            onChange={(e) => setStoreSettings({ ...storeSettings, openTime: e.target.value })}
-                            className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium text-slate-800"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="block text-[10px] font-black uppercase tracking-wide text-slate-500">Fechamento Padrão</label>
-                          <input
-                            type="text"
-                            value={storeSettings.closeTime}
-                            placeholder="Ex: 23:00"
-                            onChange={(e) => setStoreSettings({ ...storeSettings, closeTime: e.target.value })}
-                            className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium text-slate-800"
-                          />
-                        </div>
-                      </div>
-
                       {/* Weekly Schedule Daily Adjustments */}
-                      <div className="space-y-2 pt-3 border-t border-slate-100">
+                      <div className="space-y-2">
                         <h5 className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                           📅 Horário Semanal (Ajustes por Dia)
                         </h5>

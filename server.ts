@@ -299,15 +299,7 @@ function isStoreCurrentlyOpen() {
     }
   }
 
-  const [openHour, openMin] = (cfg.openTime || "13:00").split(':').map(Number);
-  const [closeHour, closeMin] = (cfg.closeTime || "20:00").split(':').map(Number);
-  const openTotalMinutes = openHour * 60 + openMin;
-  const closeTotalMinutes = closeHour * 60 + closeMin;
-  if (closeTotalMinutes > openTotalMinutes) {
-    return currentMinutes >= openTotalMinutes && currentMinutes < closeTotalMinutes;
-  } else {
-    return currentMinutes >= openTotalMinutes || currentMinutes < closeTotalMinutes;
-  }
+  return false;
 }
 
 // Track contacts greeted recently (key: sender digits/jid -> timestamp ms) so first message in 24h triggers Welcome/Absence Message once
