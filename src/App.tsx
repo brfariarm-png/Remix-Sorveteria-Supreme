@@ -1019,6 +1019,14 @@ export default function App() {
 
     return false;
   }, [storeSettings.statusOverride, storeSettings.weeklyHours, currentMinutes, brasiliaTimeData.dayOfWeekIndex]);
+  const todayHoursText = useMemo(() => {
+    if (!storeSettings.weeklyHours || storeSettings.weeklyHours.length === 0) return 'Horário não configurado';
+    const dayKeys = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'] as const;
+    const dayOfWeekKey = dayKeys[brasiliaTimeData.dayOfWeekIndex];
+    const todaySchedule = storeSettings.weeklyHours.find(h => h.dayOfWeek === dayOfWeekKey);
+    if (!todaySchedule || !todaySchedule.isOpen) return 'Fechado hoje';
+    return `${todaySchedule.openTime} às ${todaySchedule.closeTime}`;
+  }, [storeSettings.weeklyHours, brasiliaTimeData.dayOfWeekIndex]);
 
   const [activeTab, setActiveTab] = useState<'menu' | 'tracker'>('menu');
   const [isPrinterConfigOpen, setIsPrinterConfigOpen] = useState(false);
@@ -2707,7 +2715,7 @@ export default function App() {
                     <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isOpen ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                     <span className={`text-[10px] font-black uppercase tracking-widest flex items-center gap-1 ${isOpen ? 'text-emerald-600' : 'text-rose-500 font-semibold'}`}>
                       {isOpen ? 'Aberto' : 'Fechado'} • {storeSettings.city}
-                      <span className="text-slate-400 font-normal tracking-normal text-[9px] lowercase">({storeSettings.openTime} às {storeSettings.closeTime})</span>
+                      <span className="text-slate-400 font-normal tracking-normal text-[9px] lowercase">({todayHoursText})</span>
                     </span>
                   </div>
                 </div>
@@ -2761,7 +2769,7 @@ export default function App() {
                     <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isOpen ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                     <span className={`text-[10px] font-black uppercase tracking-widest flex items-center gap-1 ${isOpen ? 'text-emerald-600 font-extrabold' : 'text-rose-500 font-semibold'} group-hover:text-rose-600 transition-colors`}>
                       {isOpen ? 'Aberto' : 'Fechado'} • {storeSettings.city}
-                      <span className="text-slate-400 font-normal tracking-normal text-[9px] lowercase">({storeSettings.openTime} às {storeSettings.closeTime})</span>
+                      <span className="text-slate-400 font-normal tracking-normal text-[9px] lowercase">({todayHoursText})</span>
                     </span>
                   </div>
                 </div>
@@ -4274,7 +4282,7 @@ export default function App() {
               </div>
               <div className="flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-rose-500" />
-                <span className="font-semibold flex items-center gap-1">Horário: {storeSettings.openTime} - {storeSettings.closeTime}</span>
+                <span className="font-semibold flex items-center gap-1">Horário de Hoje: {todayHoursText}</span>
               </div>
               <a
                 href={`https://wa.me/55${storeSettings.phone.replace(/\D/g, '')}`}
