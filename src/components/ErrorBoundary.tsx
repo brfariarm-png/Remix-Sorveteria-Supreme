@@ -8,10 +8,10 @@ export async function logClientError(error: Error | string, step = 'runtime') {
     const msg = typeof error === 'string' ? error : error.message;
     const stack = typeof error === 'object' && error instanceof Error ? error.stack : '';
     await addDoc(collection(db, 'client_errors'), {
-      message: String(msg).slice(0, 2000),
-      stack: String(stack || '').slice(0, 4000),
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-      url: typeof window !== 'undefined' ? window.location.href : '',
+      message: String(msg).slice(0, 1800),
+      stack: String(stack || '').slice(0, 1800),
+      userAgent: typeof navigator !== 'undefined' ? String(navigator.userAgent || '').slice(0, 300) : '',
+      url: typeof window !== 'undefined' ? String(window.location.href || '').slice(0, 500) : '',
       step: String(step),
       createdAt: serverTimestamp()
     });

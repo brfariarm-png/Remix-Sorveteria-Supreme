@@ -170,11 +170,14 @@ let cachedStoreConfig = {
 
 let lastSyncedConfigStr = '';
 
-// Auto-sync configuration directly from Firestore settings/store_config
+// Auto-sync configuration directly from Firestore settings/store_config & private_settings/credentials
 async function syncStoreConfigFromDb() {
   try {
     if (!adminDb) return;
     const snap = await adminDb.collection('settings').doc('store_config').get();
+    const credSnap = await adminDb.collection('private_settings').doc('credentials').get().catch(() => null);
+    const creds = credSnap?.exists ? credSnap.data() || {} : {};
+
     if (snap.exists) {
       const data = snap.data() || {};
       const rawProv = data.whatsappConnectionProvider || cachedStoreConfig.connectionProvider || 'evolution';
@@ -189,7 +192,7 @@ async function syncStoreConfigFromDb() {
         connectionProvider: effectiveProv,
         evolutionUrl: (data.whatsappEvolutionUrl || cachedStoreConfig.evolutionUrl || 'https://supreme-bot-2bm0.onrender.com').trim().replace(/\/$/, ''),
         evolutionInstance: (data.whatsappEvolutionInstance || cachedStoreConfig.evolutionInstance || 'supreme-bot').trim(),
-        evolutionToken: (data.whatsappEvolutionToken || cachedStoreConfig.evolutionToken || 'Rmfa1100@').trim(),
+        evolutionToken: (creds.whatsappEvolutionToken || data.whatsappEvolutionToken || cachedStoreConfig.evolutionToken || 'Rmfa1100@').trim(),
         welcomeMsg: data.whatsappBotWelcomeMessage || cachedStoreConfig.welcomeMsg,
         closedMsg: data.whatsappBotClosedMessage || cachedStoreConfig.closedMsg,
         menuMsg: data.whatsappBotMenuMessage || cachedStoreConfig.menuMsg,
@@ -222,9 +225,11 @@ setInterval(syncStoreConfigFromDb, 30 * 1000);
 
 try {
   if (adminDb) {
-    adminDb.collection('settings').doc('store_config').onSnapshot((snap) => {
+    adminDb.collection('settings').doc('store_config').onSnapshot(async (snap) => {
       if (snap.exists) {
         const data = snap.data() || {};
+        const credSnap = await adminDb.collection('private_settings').doc('credentials').get().catch(() => null);
+        const creds = credSnap?.exists ? credSnap.data() || {} : {};
         const rawProv = data.whatsappConnectionProvider || cachedStoreConfig.connectionProvider || 'evolution';
         const effectiveProv = (!ENABLE_NATIVE && rawProv === 'native') ? 'evolution' : rawProv;
 
@@ -237,7 +242,7 @@ try {
           connectionProvider: effectiveProv,
           evolutionUrl: (data.whatsappEvolutionUrl || cachedStoreConfig.evolutionUrl || 'https://supreme-bot-2bm0.onrender.com').trim().replace(/\/$/, ''),
           evolutionInstance: (data.whatsappEvolutionInstance || cachedStoreConfig.evolutionInstance || 'supreme-bot').trim(),
-          evolutionToken: (data.whatsappEvolutionToken || cachedStoreConfig.evolutionToken || 'Rmfa1100@').trim(),
+          evolutionToken: (creds.whatsappEvolutionToken || data.whatsappEvolutionToken || cachedStoreConfig.evolutionToken || 'Rmfa1100@').trim(),
           welcomeMsg: data.whatsappBotWelcomeMessage || cachedStoreConfig.welcomeMsg,
           closedMsg: data.whatsappBotClosedMessage || cachedStoreConfig.closedMsg,
           menuMsg: data.whatsappBotMenuMessage || cachedStoreConfig.menuMsg,
@@ -262,6 +267,12 @@ try {
     }, (err) => {
       console.warn('⚠️ [WhatsApp Bot] Erro no onSnapshot, mantendo última configuração conhecida:', err?.message || err);
     });
+
+    adminDb.collection('private_settings').doc('credentials').onSnapshot((snap) => {
+      if (snap.exists) {
+        syncStoreConfigFromDb();
+      }
+    }, () => {});
   }
 } catch (_) {}
 

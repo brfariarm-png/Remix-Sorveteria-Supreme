@@ -92,6 +92,7 @@ export interface CheckoutDetails {
 
 export interface Order {
   id: string;
+  displayId?: string;
   items: CartItem[];
   total: number;
   details: CheckoutDetails;
