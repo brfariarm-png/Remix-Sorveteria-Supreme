@@ -208,16 +208,62 @@ async function syncStoreConfigFromDb() {
       if (configStr !== lastSyncedConfigStr) {
         lastSyncedConfigStr = configStr;
         cachedStoreConfig = newConfig;
-        console.log(`✅ [WhatsApp Bot] Configurações carregadas do Firestore! Provedor: ${cachedStoreConfig.connectionProvider} | Evolution URL: ${cachedStoreConfig.evolutionUrl}`);
+        console.log(`✅ [WhatsApp Bot] Cache atualizado do Firestore (sync periódicos/30s)! Horários/Configurações sincronizados.`);
       }
     }
   } catch (err: any) {
-    // Read failed, using cached config
+    console.warn('⚠️ [WhatsApp Bot] Falha ao ler configurações do Firestore, mantendo última configuração conhecida:', err?.message || err);
   }
 }
 
-// Initial sync on startup (no periodic polling)
+// Initial sync on startup + periodic 30s interval + onSnapshot real-time listener
 syncStoreConfigFromDb();
+setInterval(syncStoreConfigFromDb, 30 * 1000);
+
+try {
+  if (adminDb) {
+    adminDb.collection('settings').doc('store_config').onSnapshot((snap) => {
+      if (snap.exists) {
+        const data = snap.data() || {};
+        const rawProv = data.whatsappConnectionProvider || cachedStoreConfig.connectionProvider || 'evolution';
+        const effectiveProv = (!ENABLE_NATIVE && rawProv === 'native') ? 'evolution' : rawProv;
+
+        const newConfig = {
+          ...cachedStoreConfig,
+          botEnabled: data.whatsappBotEnabled !== false,
+          botName: data.whatsappBotName || cachedStoreConfig.botName,
+          storeName: data.name || cachedStoreConfig.storeName,
+          phone: data.phone || cachedStoreConfig.phone,
+          connectionProvider: effectiveProv,
+          evolutionUrl: (data.whatsappEvolutionUrl || cachedStoreConfig.evolutionUrl || 'https://supreme-bot-2bm0.onrender.com').trim().replace(/\/$/, ''),
+          evolutionInstance: (data.whatsappEvolutionInstance || cachedStoreConfig.evolutionInstance || 'supreme-bot').trim(),
+          evolutionToken: (data.whatsappEvolutionToken || cachedStoreConfig.evolutionToken || 'Rmfa1100@').trim(),
+          welcomeMsg: data.whatsappBotWelcomeMessage || cachedStoreConfig.welcomeMsg,
+          closedMsg: data.whatsappBotClosedMessage || cachedStoreConfig.closedMsg,
+          menuMsg: data.whatsappBotMenuMessage || cachedStoreConfig.menuMsg,
+          menuLink: (data.whatsappBotMenuLink && !String(data.whatsappBotMenuLink).includes('.run.app'))
+            ? String(data.whatsappBotMenuLink).trim().replace(/\/+$/, '')
+            : cachedStoreConfig.menuLink,
+          supportMsg: data.whatsappBotSupportMessage || cachedStoreConfig.supportMsg,
+          address: data.address || cachedStoreConfig.address,
+          statusOverride: data.statusOverride || 'auto',
+          openTime: data.openTime || '13:00',
+          closeTime: data.closeTime || '20:00',
+          weeklyHours: data.weeklyHours || []
+        };
+
+        const configStr = JSON.stringify(newConfig);
+        if (configStr !== lastSyncedConfigStr) {
+          lastSyncedConfigStr = configStr;
+          cachedStoreConfig = newConfig;
+          console.log(`✅ [WhatsApp Bot] Cache atualizado via onSnapshot do Firestore! Horários/Configurações sincronizados.`);
+        }
+      }
+    }, (err) => {
+      console.warn('⚠️ [WhatsApp Bot] Erro no onSnapshot, mantendo última configuração conhecida:', err?.message || err);
+    });
+  }
+} catch (_) {}
 
 // Evolution keepalive ping every 10 minutes to prevent Render free instance from sleeping
 async function pingEvolutionKeepAlive() {
