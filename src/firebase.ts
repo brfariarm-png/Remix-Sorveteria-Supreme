@@ -5,15 +5,27 @@
 
 import { initializeApp } from 'firebase/app';
 import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-  ignoreUndefinedProperties: true
-}, firebaseConfig.firestoreDatabaseId); /* CRITICAL: The app will break without this line */
+let firestoreDb;
+try {
+  firestoreDb = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    ignoreUndefinedProperties: true
+  }, firebaseConfig.firestoreDatabaseId);
+} catch (e) {
+  console.warn("Persistent cache not supported in webview, falling back:", e);
+  try {
+    firestoreDb = initializeFirestore(app, {}, firebaseConfig.firestoreDatabaseId);
+  } catch {
+    firestoreDb = initializeFirestore(app, {});
+  }
+}
+
+export const db = firestoreDb;
 
 export const auth = getAuth(app);
 setPersistence(auth, browserLocalPersistence).catch((e) => {
@@ -73,7 +85,6 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 
 export async function testConnection() {
   try {
-    const { doc, getDocFromServer } = await import('firebase/firestore');
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if(error instanceof Error && error.message.includes('the client is offline')) {

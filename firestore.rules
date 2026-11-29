@@ -67,5 +67,12 @@ service cloud.firestore {
       allow create: if true;
       allow read, update, delete: if isAdmin();
     }
+
+    match /client_errors/{errorId} {
+      allow create: if request.resource.data.keys().hasAll(['message'])
+                    && request.resource.data.message is string
+                    && request.resource.data.message.size() <= 2000;
+      allow read, update, delete: if isAdmin();
+    }
   }
 }

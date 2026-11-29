@@ -1,5 +1,24 @@
 import React, { ErrorInfo, ReactNode } from 'react';
 import { Settings, RefreshCw, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../firebase';
+
+export async function logClientError(error: Error | string, step = 'runtime') {
+  try {
+    const msg = typeof error === 'string' ? error : error.message;
+    const stack = typeof error === 'object' && error instanceof Error ? error.stack : '';
+    await addDoc(collection(db, 'client_errors'), {
+      message: String(msg).slice(0, 2000),
+      stack: String(stack || '').slice(0, 4000),
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+      url: typeof window !== 'undefined' ? window.location.href : '',
+      step: String(step),
+      createdAt: serverTimestamp()
+    });
+  } catch (e) {
+    console.error('Failed to log client error to Firestore:', e);
+  }
+}
 
 interface Props {
   children: ReactNode;
@@ -25,6 +44,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error inside boundary:', error, errorInfo);
     this.setState({ errorInfo });
+    logClientError(error, 'error-boundary').catch(() => {});
   }
 
   private handleClearCache = async () => {

@@ -475,6 +475,18 @@ export default function App() {
   }, [isAuthModalOpen]);
 
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showInAppBanner, setShowInAppBanner] = useState(false);
+  const [copiedBrowserLink, setCopiedBrowserLink] = useState(false);
+
+  useEffect(() => {
+    try {
+      const ua = navigator.userAgent || navigator.vendor || (window as any).opera || '';
+      const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Line|Twitter|Pinterest|LinkedIn|Telegram/i.test(ua);
+      if (isInApp) {
+        setShowInAppBanner(true);
+      }
+    } catch {}
+  }, []);
   const [showShareQrModal, setShowShareQrModal] = useState(false);
   const [showWhatsAppQrModal, setShowWhatsAppQrModal] = useState(false);
   const [isCustomInstallModalOpen, setIsCustomInstallModalOpen] = useState(false);
@@ -819,22 +831,7 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Keep WhatsApp Bot server awake and paired across all tabs while the app is open
-  useEffect(() => {
-    const rawBackend = (storeSettings.whatsappBackendUrl || '').trim().replace(/\/+$/, '');
-    const h = typeof window !== 'undefined' ? window.location.hostname : '';
-    const isLocalHost = h === 'localhost' || h === '127.0.0.1' || h.includes('ais-dev-') || h.includes('ais-pre-');
-    if (!rawBackend && !isLocalHost) return;
-    const apiBase = rawBackend
-      ? (rawBackend.startsWith('http://') || rawBackend.startsWith('https://') ? rawBackend : `https://${rawBackend}`)
-      : '';
-    const pingBot = () => {
-      fetch(`${apiBase}/api/whatsapp/native/status`).catch(() => {});
-    };
-    pingBot();
-    const heartbeat = setInterval(pingBot, 25000);
-    return () => clearInterval(heartbeat);
-  }, [storeSettings.whatsappBackendUrl]);
+
 
   // 2b. Load dynamic menu, flavors, and toppings from Firestore with localStorage cache & getDocs (10 min refresh)
   useEffect(() => {
@@ -2611,6 +2608,34 @@ export default function App() {
   return (
     <div className="min-h-screen text-slate-800 flex flex-col font-sans selection:bg-rose-100 selection:text-rose-900 overflow-x-hidden">
       
+      {showInAppBanner && (
+        <div className="bg-amber-500 text-slate-950 px-4 py-2.5 text-xs font-bold flex flex-col sm:flex-row items-center justify-between gap-2 shadow-md relative z-50">
+          <div className="flex items-center gap-2">
+            <span>⚠️ Você está abrindo no navegador do Instagram/Facebook/WhatsApp. Para finalizar pedidos com facilidade, abra no navegador principal (Chrome ou Safari).</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => {
+                try {
+                  navigator.clipboard.writeText(window.location.href);
+                } catch {}
+                setCopiedBrowserLink(true);
+                setTimeout(() => setCopiedBrowserLink(false), 3000);
+              }}
+              className="bg-slate-950 text-white px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              {copiedBrowserLink ? 'Link Copiado!' : 'Copiar Link'}
+            </button>
+            <button
+              onClick={() => setShowInAppBanner(false)}
+              className="text-slate-900 hover:text-white p-1 font-black text-sm cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Firebase Auth Error Modal Dialog */}
       <AnimatePresence>
         {authError && (
