@@ -1520,7 +1520,7 @@ export default function App() {
     const setupListener = () => {
       try {
         const ordersCol = collection(db, 'orders');
-        const q = query(ordersCol, limit(100));
+        const q = query(ordersCol, orderBy('createdAt', 'desc'), limit(100));
 
         unsubscribe = onSnapshot(
           q,
@@ -2552,10 +2552,12 @@ export default function App() {
       });
       console.log("PDV order successfully written to Firestore:", orderToSave.id);
 
-      // Update local orders state immediately upon Firestore confirmation so it appears on screen
+      // Update local orders state and localStorage immediately upon Firestore confirmation
       setOrders((prev) => {
         if (prev.some(o => o.id === orderToSave.id)) return prev;
-        return [orderToSave, ...prev];
+        const next = [orderToSave, ...prev];
+        localStorage.setItem('supreme_orders', JSON.stringify(next));
+        return next;
       });
 
       if (shouldPrint) {
