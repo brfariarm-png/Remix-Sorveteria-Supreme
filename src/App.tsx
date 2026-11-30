@@ -2552,6 +2552,12 @@ export default function App() {
       });
       console.log("PDV order successfully written to Firestore:", orderToSave.id);
 
+      // Update local orders state immediately upon Firestore confirmation so it appears on screen
+      setOrders((prev) => {
+        if (prev.some(o => o.id === orderToSave.id)) return prev;
+        return [orderToSave, ...prev];
+      });
+
       if (shouldPrint) {
         try {
           printOrderReceipt(orderToSave, storeSettings);
