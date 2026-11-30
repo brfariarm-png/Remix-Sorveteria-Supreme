@@ -437,6 +437,9 @@ export default function AdminPDV({
       setCustomerAddress('');
       setCashReceived('');
       setGeneralNotes('');
+      if (onClose) {
+        onClose();
+      }
     } catch (err) {
       console.error(err);
       alert("Ocorreu um erro ao registrar a venda no caixa.");
