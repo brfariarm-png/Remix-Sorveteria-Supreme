@@ -64,10 +64,7 @@ export default function CupCustomizer({
   );
 
   const resolvedSizeMode = useMemo<'default' | 'single' | 'custom'>(() => {
-    if (isFelicidade || isCopoTrufado || isSplit) {
-      return 'default';
-    }
-    if (isBanoffee || customizingItem?.sizeMode === 'single') {
+    if (isBanoffee || isFelicidade || isCopoTrufado || isSplit || customizingItem?.sizeMode === 'single') {
       return 'single';
     }
     if (customizingItem?.sizeMode) {
@@ -657,8 +654,8 @@ export default function CupCustomizer({
               </div>
             )}
 
-            {/* 3. Flavors / Polpas Selection - Ocultado para copos de tamanho único */}
-            {!isSingleSize && (
+            {/* 3. Flavors / Polpas Selection */}
+            {(!isSingleSize || isFelicidade || isCopoTrufado || isSplit || isBanoffee) && (
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <label className="block text-sm font-bold text-slate-700">
