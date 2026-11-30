@@ -99,6 +99,7 @@ export interface Order {
   status: OrderStatus;
   timestamp: string;
   archived?: boolean;
+  source?: 'web' | 'balcão' | 'totem' | 'delivery';
 }
 
 export interface DaySchedule {

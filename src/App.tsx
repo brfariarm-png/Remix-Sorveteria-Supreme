@@ -1537,35 +1537,18 @@ export default function App() {
                 status: data.status,
                 timestamp: data.timestamp,
                 archived: data.archived || false,
+                source: data.source || 'balcão',
               });
             });
 
-            // Merge with local cached orders (ensuring local PDV orders are never dropped due to permission/sync delay)
-            const savedOrdersStr = localStorage.getItem('supreme_orders');
-            let localOrders: Order[] = [];
-            if (savedOrdersStr) {
-              try {
-                localOrders = JSON.parse(savedOrdersStr);
-              } catch (e) {}
-            }
-
-            const orderMap = new Map<string, Order>();
-            fetchedOrders.forEach(o => orderMap.set(o.id, o));
-            localOrders.forEach(o => {
-              if (!orderMap.has(o.id)) {
-                orderMap.set(o.id, o);
-              }
-            });
-
-            const mergedOrders = Array.from(orderMap.values());
-            mergedOrders.sort((a, b) => {
+            fetchedOrders.sort((a, b) => {
               const timeA = parseInt(a.id.match(/\d+$/)?.[0] || '0', 10);
               const timeB = parseInt(b.id.match(/\d+$/)?.[0] || '0', 10);
               return timeB - timeA;
             });
 
-            setOrders(mergedOrders);
-            localStorage.setItem('supreme_orders', JSON.stringify(mergedOrders));
+            setOrders(fetchedOrders);
+            localStorage.setItem('supreme_orders', JSON.stringify(fetchedOrders));
           },
           (error) => {
             const isQuota = error?.message?.includes('Quota limit exceeded') || error?.code === 'resource-exhausted';
@@ -2550,36 +2533,36 @@ export default function App() {
   // Handle POS/PDV order checkouts
   const handlePlacePDVOrder = async (pdvOrder: Order, shouldPrint: boolean) => {
     const ownerId = (currentUser && !currentUser.isAnonymous) ? currentUser.uid : 'guest-pdv-fallback';
-    
-    // Immediately update local state & localStorage so the order appears instantly
-    setOrders((prev) => {
-      const next = [pdvOrder, ...prev];
-      localStorage.setItem('supreme_orders', JSON.stringify(next));
-      return next;
-    });
+    const orderToSave: Order = {
+      ...pdvOrder,
+      source: 'balcão'
+    };
 
     try {
-      await setDoc(doc(db, 'orders', pdvOrder.id), {
-        id: pdvOrder.id,
+      await setDoc(doc(db, 'orders', orderToSave.id), {
+        id: orderToSave.id,
         ownerId: ownerId,
-        items: JSON.parse(JSON.stringify(pdvOrder.items)),
-        total: pdvOrder.total,
-        details: JSON.parse(JSON.stringify(pdvOrder.details)),
-        status: pdvOrder.status,
-        timestamp: pdvOrder.timestamp,
+        items: JSON.parse(JSON.stringify(orderToSave.items)),
+        total: orderToSave.total,
+        details: JSON.parse(JSON.stringify(orderToSave.details)),
+        status: orderToSave.status,
+        timestamp: orderToSave.timestamp,
+        source: 'balcão',
         createdAt: serverTimestamp()
       });
-      console.log("PDV order successfully written to Firestore:", pdvOrder.id);
-    } catch (e: any) {
-      console.error('Failed to write PDV order to Firestore (saved locally):', e);
-    }
+      console.log("PDV order successfully written to Firestore:", orderToSave.id);
 
-    if (shouldPrint) {
-      try {
-        printOrderReceipt(pdvOrder, storeSettings);
-      } catch (err) {
-        console.error("Print receipt error from PDV:", err);
+      if (shouldPrint) {
+        try {
+          printOrderReceipt(orderToSave, storeSettings);
+        } catch (err) {
+          console.error("Print receipt error from PDV:", err);
+        }
       }
+    } catch (e: any) {
+      console.error('Failed to write PDV order to Firestore:', e);
+      alert(`⚠️ Erro ao salvar pedido de balcão no Firestore: ${e.message || e}`);
+      throw e;
     }
   };
 
