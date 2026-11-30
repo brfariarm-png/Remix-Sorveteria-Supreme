@@ -52,7 +52,6 @@ export default function CupCustomizer({
     customizingItem?.name?.toLowerCase()?.includes('pudim') ||
     customizingItem?.name?.toLowerCase()?.includes('biscoff') ||
     customizingItem?.name?.toLowerCase()?.includes('brownie') ||
-    customizingItem?.name?.toLowerCase()?.includes('felicidade') ||
     customizingItem?.name?.toLowerCase()?.includes('doce de leite') ||
     customizingItem?.name?.toLowerCase()?.includes('affogatto') ||
     customizingItem?.name?.toLowerCase()?.includes('frapuccino') ||
@@ -65,6 +64,9 @@ export default function CupCustomizer({
   );
 
   const resolvedSizeMode = useMemo<'default' | 'single' | 'custom'>(() => {
+    if (isFelicidade || isCopoTrufado || isSplit) {
+      return 'default';
+    }
     if (isBanoffee || customizingItem?.sizeMode === 'single') {
       return 'single';
     }
@@ -75,7 +77,7 @@ export default function CupCustomizer({
       return 'single';
     }
     return 'default';
-  }, [customizingItem, isBanoffee]);
+  }, [customizingItem, isBanoffee, isFelicidade, isCopoTrufado, isSplit]);
 
   const isSingleSize = resolvedSizeMode === 'single';
 
