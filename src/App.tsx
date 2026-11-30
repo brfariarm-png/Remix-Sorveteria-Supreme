@@ -2476,9 +2476,11 @@ export default function App() {
       }
     }
 
-    const resolvedDeliveryFee = details.deliveryType === 'delivery'
+    const baseDeliveryFee = details.deliveryType === 'delivery'
       ? (selectedNeighborhoodObj ? selectedNeighborhoodObj.fee : 5.00)
       : 0.00;
+
+    const resolvedDeliveryFee = cartSubtotal >= 30.00 ? 0.00 : baseDeliveryFee;
 
     console.log(`- Taxa de Entrega Resolvida: R$ ${resolvedDeliveryFee.toFixed(2)} (${selectedNeighborhoodObj ? `Bairro: ${selectedNeighborhoodObj.neighborhood}` : 'Usando taxa padrão R$ 5,00'})`);
     console.log("=== 🔚 FIM DIAGNÓSTICO DE VALIDAÇÃO DE CEP ===");
