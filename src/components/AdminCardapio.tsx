@@ -959,46 +959,50 @@ export default function AdminCardapio({
       
       // Auto-sync size prices to settings if edited in this modal
       if (isCustomizable && onUpdateSettings && storeSettings) {
-        const p300 = parseCurrency(price300);
-        const p400 = parseCurrency(price400);
-        const p500 = parseCurrency(price500);
-        const p700 = parseCurrency(price700);
+        try {
+          const p300 = parseCurrency(price300);
+          const p400 = parseCurrency(price400);
+          const p500 = parseCurrency(price500);
+          const p700 = parseCurrency(price700);
 
-        const ms300 = parseCurrency(msPrice300);
-        const ms400 = parseCurrency(msPrice400);
-        const ms500 = parseCurrency(msPrice500);
-        const ms700 = parseCurrency(msPrice700);
+          const ms300 = parseCurrency(msPrice300);
+          const ms400 = parseCurrency(msPrice400);
+          const ms500 = parseCurrency(msPrice500);
+          const ms700 = parseCurrency(msPrice700);
 
-        const br400 = parseCurrency(brPrice400);
-        const br500 = parseCurrency(brPrice500);
-        const br700 = parseCurrency(brPrice700);
+          const br400 = parseCurrency(brPrice400);
+          const br500 = parseCurrency(brPrice500);
+          const br700 = parseCurrency(brPrice700);
 
-        if (
-          !isNaN(p300) && !isNaN(p400) && !isNaN(p500) && !isNaN(p700) &&
-          !isNaN(ms300) && !isNaN(ms400) && !isNaN(ms500) && !isNaN(ms700) &&
-          !isNaN(br400) && !isNaN(br500) && !isNaN(br700)
-        ) {
-          const updatedSettings: StoreSettings = {
-            ...storeSettings,
-            cupPrices: {
-              '300ml': p300,
-              '400ml': p400,
-              '500ml': p500,
-              '700ml': p700
-            },
-            milkshakePrices: {
-              '300ml': ms300,
-              '400ml': ms400,
-              '500ml': ms500,
-              '700ml': ms700
-            },
-            browniePrices: {
-              '400ml': br400,
-              '500ml': br500,
-              '700ml': br700
-            }
-          };
-          await onUpdateSettings(updatedSettings);
+          if (
+            !isNaN(p300) && !isNaN(p400) && !isNaN(p500) && !isNaN(p700) &&
+            !isNaN(ms300) && !isNaN(ms400) && !isNaN(ms500) && !isNaN(ms700) &&
+            !isNaN(br400) && !isNaN(br500) && !isNaN(br700)
+          ) {
+            const updatedSettings: StoreSettings = {
+              ...storeSettings,
+              cupPrices: {
+                '300ml': p300,
+                '400ml': p400,
+                '500ml': p500,
+                '700ml': p700
+              },
+              milkshakePrices: {
+                '300ml': ms300,
+                '400ml': ms400,
+                '500ml': ms500,
+                '700ml': ms700
+              },
+              browniePrices: {
+                '400ml': br400,
+                '500ml': br500,
+                '700ml': br700
+              }
+            };
+            await onUpdateSettings(updatedSettings);
+          }
+        } catch (syncErr) {
+          console.warn("Non-fatal error syncing size prices to settings during product save:", syncErr);
         }
       }
 
