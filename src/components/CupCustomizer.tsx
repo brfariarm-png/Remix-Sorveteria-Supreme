@@ -126,6 +126,7 @@ export default function CupCustomizer({
     if (isMilkshake) return 'sorvete';
     if (isSplit) return 'sorvete';
     if (isCopoTrufado) return 'sorvete';
+    if (isFelicidade) return 'sorvete';
     if (isBanoffee) return 'sorvete';
     if (customizingItem?.category === 'sorvete') return 'sorvete';
     return 'casadinho';
@@ -134,6 +135,7 @@ export default function CupCustomizer({
     if (isMilkshake) return ['baunilha'];
     if (isSplit) return [];
     if (isCopoTrufado) return [];
+    if (isFelicidade) return [];
     if (isBanoffee) return [];
     if (customizingItem?.category === 'sorvete') return [];
     return ['acai-puro-organico'];
