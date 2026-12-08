@@ -333,7 +333,7 @@ export default function CupCustomizer({
     const sizeName = isLinhaBrownie
       ? size === '400ml' ? 'Copo 400ml'
         : size === '500ml' ? 'Caixinha'
-        : 'Balde 700ml'
+        : 'Balde de Açaí'
       : size;
 
      const finalName = customizingItem

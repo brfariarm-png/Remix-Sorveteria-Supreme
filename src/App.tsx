@@ -3252,6 +3252,8 @@ export default function App() {
               }}
               onSimulateStatusProgress={isAdmin ? handleForceStatusAdvance : undefined}
               storeSettings={storeSettings}
+              toppingOptions={toppingOptions}
+              flavorOptions={flavorOptions}
             />
           </div>
         )}
