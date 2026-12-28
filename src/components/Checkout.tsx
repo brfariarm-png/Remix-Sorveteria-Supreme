@@ -782,29 +782,70 @@ export default function Checkout({
               className="space-y-4"
             >
               {/* Payment selection tags */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">Forma de Pagamento</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {paymentMethods.map(method => (
-                    <button
-                      key={method.id}
-                      type="button"
-                      onClick={() => setPaymentType(method.id as PaymentType)}
-                      className={`py-3.5 px-4 rounded-2xl border text-xs font-extrabold flex items-center justify-center gap-2.5 transition-all outline-none cursor-pointer ${
-                        paymentType === method.id
-                          ? method.id === 'pix' ? 'border-emerald-500 bg-emerald-50/60 text-emerald-800 shadow-sm'
-                            : method.id === 'card' ? 'border-indigo-500 bg-indigo-50/60 text-indigo-800 shadow-sm'
-                            : 'border-rose-500 bg-rose-50/60 text-rose-800 shadow-sm'
-                          : 'border-slate-100 hover:border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {method.id === 'pix' ? <QrCode className="w-4 h-4 text-emerald-600" />
-                       : method.id === 'card' ? <CreditCard className="w-4 h-4 text-indigo-600" />
-                       : method.id === 'cash_on_delivery' ? <Wallet className="w-4 h-4 text-rose-600" />
-                       : <CreditCard className="w-4 h-4 text-rose-600" />}
-                      {method.label}
-                    </button>
-                  ))}
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">Forma de Pagamento</label>
+                
+                {/* Online / Immediate Section */}
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md inline-block">
+                    ⚡ Pagamento Online (Aprova na Hora)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {paymentMethods.filter(m => m.id === 'pix' || m.id === 'card').map(method => (
+                      <button
+                        key={method.id}
+                        type="button"
+                        onClick={() => setPaymentType(method.id as PaymentType)}
+                        className={`p-3.5 rounded-2xl border text-xs font-extrabold flex items-center gap-3 transition-all outline-none cursor-pointer text-left ${
+                          paymentType === method.id
+                            ? method.id === 'pix' ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 shadow-sm ring-2 ring-emerald-500/20'
+                              : 'border-indigo-500 bg-indigo-50/70 text-indigo-900 shadow-sm ring-2 ring-indigo-500/20'
+                            : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
+                        }`}
+                      >
+                        <div className={`p-2 rounded-xl flex-shrink-0 ${method.id === 'pix' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}`}>
+                          {method.id === 'pix' ? <QrCode className="w-5 h-5" /> : <CreditCard className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <div className="font-black">{method.label}</div>
+                          <div className="text-[10px] font-normal text-slate-500">
+                            {method.id === 'pix' ? 'Gera QR Code e Copia e Cola' : 'Cartão de crédito no app'}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Delivery / On-site Section */}
+                <div className="space-y-1.5 pt-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-md inline-block">
+                    🏠 Pagamento na Entrega ou Retirada
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {paymentMethods.filter(m => m.id === 'cash_on_delivery' || m.id === 'card_on_delivery').map(method => (
+                      <button
+                        key={method.id}
+                        type="button"
+                        onClick={() => setPaymentType(method.id as PaymentType)}
+                        className={`p-3.5 rounded-2xl border text-xs font-extrabold flex items-center gap-3 transition-all outline-none cursor-pointer text-left ${
+                          paymentType === method.id
+                            ? 'border-rose-500 bg-rose-50/70 text-rose-900 shadow-sm ring-2 ring-rose-500/20'
+                            : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
+                        }`}
+                      >
+                        <div className="p-2 rounded-xl bg-rose-100 text-rose-700 flex-shrink-0">
+                          {method.id === 'cash_on_delivery' ? <Wallet className="w-5 h-5" /> : <CreditCard className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <div className="font-black">{method.label}</div>
+                          <div className="text-[10px] font-normal text-slate-500">
+                            {method.id === 'cash_on_delivery' ? 'Pague em dinheiro (com troco)' : 'Pague na maquininha do entregador'}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
