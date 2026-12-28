@@ -35,7 +35,7 @@ export const printHtmlContent = (htmlContent: string) => {
   }, 250);
 };
 
-export const printOrderReceipt = (order: Order, storeSettings: any) => {
+export const printOrderReceipt = (order: Order, storeSettings: any, toppingOptions?: any[]) => {
   // Extract printer configuration from store settings or use defaults
   const paperWidth = storeSettings?.printerPaperWidth || '80mm';
   const numCopies = Number(storeSettings?.printerNumCopies || 1);
@@ -95,9 +95,10 @@ export const printOrderReceipt = (order: Order, storeSettings: any) => {
         return posA - posB;
       });
 
+      const effectiveToppings = toppingOptions && toppingOptions.length > 0 ? toppingOptions : TOPPING_OPTIONS;
       const toppingNames = sortedToppings
         .map(tid => {
-          const t = TOPPING_OPTIONS.find(x => x.id === tid)?.name || tid;
+          const t = effectiveToppings.find(x => x.id === tid)?.name || tid;
           return t.replace(/\s*\(cortesia\)/gi, '').replace(/\s*\(grátis\)/gi, '').replace(/\s*\(gratis\)/gi, '').trim();
         })
         .filter(Boolean)

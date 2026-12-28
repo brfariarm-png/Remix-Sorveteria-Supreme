@@ -112,6 +112,42 @@ export const TOPPING_OPTIONS: ToppingOption[] = [
   { id: 'disquete', name: 'Disquete', price: 4.00, category: 'crocante' }
 ];
 
+export const DETAILED_DELIVERY_FEES = [
+  { neighborhood: 'Central Park Monte Mor', fee: 7.00, cepStart: '13190-300', cepEnd: '13190-364' },
+  { neighborhood: 'Jardim Central Park Monte Mor II', fee: 7.00, cepStart: '13190-370', cepEnd: '13190-376' },
+  { neighborhood: 'Centro', fee: 5.00, cepStart: '13190-001', cepEnd: '13190-970' },
+  { neighborhood: 'Cidade Jardim', fee: 5.00, cepStart: '13190-580', cepEnd: '13190-598' },
+  { neighborhood: 'Conjunto Habitacional Antônia Bueno Carneiro', fee: 5.00, cepStart: '13190-200', cepEnd: '13190-210' },
+  { neighborhood: 'Conjunto Habitacional Maria Aparecida Barreto Giatti', fee: 5.00, cepStart: '13190-500', cepEnd: '13190-526' },
+  { neighborhood: 'Jardim Capuavinha', fee: 5.00, cepStart: '13193-500', cepEnd: '13193-522' },
+  { neighborhood: 'Jardim Chapadão', fee: 5.00, cepStart: '13193-580', cepEnd: '13193-582' },
+  { neighborhood: 'Jardim Chapéu do Sol', fee: 5.00, cepStart: '13193-220', cepEnd: '13193-229' },
+  { neighborhood: 'Jardim Engenho', fee: 5.00, cepStart: '13196-000', cepEnd: '13196-020' },
+  { neighborhood: 'Jardim Filietaz', fee: 5.00, cepStart: '13190-600', cepEnd: '13190-600' },
+  { neighborhood: 'Jardim Fortuna', fee: 5.00, cepStart: '13193-200', cepEnd: '13193-214' },
+  { neighborhood: 'Jardim Guanabara', fee: 5.00, cepStart: '13190-650', cepEnd: '13190-664' },
+  { neighborhood: 'Jardim Nossa Senhora de Fátima', fee: 5.00, cepStart: '13190-180', cepEnd: '13190-190' },
+  { neighborhood: 'Jardim Panorama', fee: 5.00, cepStart: '13196-050', cepEnd: '13196-084' },
+  { neighborhood: 'Jardim Planalto', fee: 5.00, cepStart: '13190-800', cepEnd: '13190-820' },
+  { neighborhood: 'Jardim Progresso', fee: 5.00, cepStart: '13193-550', cepEnd: '13193-570' },
+  { neighborhood: 'Jardim Santa Cândida', fee: 5.00, cepStart: '13190-850', cepEnd: '13190-860' },
+  { neighborhood: 'Jardim Santa Izabel', fee: 5.00, cepStart: '13193-040', cepEnd: '13193-052' },
+  { neighborhood: 'Jardim Santo Antônio', fee: 5.00, cepStart: '13190-170', cepEnd: '13190-176' },
+  { neighborhood: 'Jardim São Bom Jesus', fee: 5.00, cepStart: '13193-030', cepEnd: '13193-038' },
+  { neighborhood: 'Jardim São Jorge', fee: 5.00, cepStart: '13193-000', cepEnd: '13193-012' },
+  { neighborhood: 'Jardim São José', fee: 5.00, cepStart: '13190-150', cepEnd: '13190-160' },
+  { neighborhood: 'Jardim Vista Alegre', fee: 5.00, cepStart: '13193-170', cepEnd: '13193-194' },
+  { neighborhood: 'Jardim Vitória', fee: 5.00, cepStart: '13190-530', cepEnd: '13190-572' },
+  { neighborhood: 'Nelson Wolk', fee: 5.00, cepStart: '13190-230', cepEnd: '13190-234' },
+  { neighborhood: 'Parque Imperial', fee: 5.00, cepStart: '13193-060', cepEnd: '13193-074' },
+  { neighborhood: 'Parque Residencial Figueira', fee: 5.00, cepStart: '13193-150', cepEnd: '13193-166' },
+  { neighborhood: 'Parque Residencial Figueira II', fee: 5.00, cepStart: '13193-080', cepEnd: '13193-089' },
+  { neighborhood: 'Parque Residencial Figueira III', fee: 5.00, cepStart: '13193-110', cepEnd: '13193-114' },
+  { neighborhood: 'Quinhões da Boa Esperança', fee: 5.00, cepStart: '13190-240', cepEnd: '13190-284' },
+  { neighborhood: 'Vila Faride Calil', fee: 5.00, cepStart: '13190-890', cepEnd: '13190-896' },
+  { neighborhood: 'Vila Magal', fee: 5.00, cepStart: '13193-090', cepEnd: '13193-104' }
+];
+
 // Helper to calculate total for a custom cup base size
 export const getCustomCupBasePrice = (
   size: '300ml' | '400ml' | '500ml' | '700ml',

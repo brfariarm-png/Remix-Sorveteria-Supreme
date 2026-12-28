@@ -9,6 +9,7 @@ import { CreditCard, QrCode, ClipboardCheck, Clipboard, Compass, MapPin, Truck, 
 import { User } from 'firebase/auth';
 import { CheckoutDetails, PaymentType, CartItem } from '../types';
 import LazyImage from './LazyImage';
+import { resolveDeliveryFeeRule } from '../utils/deliveryFeeHelper';
 
 interface CheckoutProps {
   cartItems: CartItem[];
@@ -167,71 +168,15 @@ export default function Checkout({
       if (deliveryFees && deliveryFees.length > 0) {
         diag.push(`Avaliando as ${deliveryFees.length} regras de entrega cadastradas no painel...`);
         
-        // Check for a CEP-based delivery fee match first (exact or range)
-        let matchedCepFee = deliveryFees.find(df => {
-          if (!df.exactCep) return false;
-          const exactClean = df.exactCep.replace(/\D/g, '');
-          const isMatch = exactClean === cleanCep;
-          diag.push(`🔍 CEP Exato: DB "${df.exactCep}" (${exactClean}) VS digitado "${cleanCep}" -> ${isMatch ? '✅ MATCH!' : '❌ Diferente'}`);
-          return isMatch;
-        });
+        const matchedRule = resolveDeliveryFeeRule(deliveryFees, cleanCep, foundBairro);
 
-        if (!matchedCepFee) {
-          diag.push(`CEP exato não correspondido. Verificando faixas/blocos de CEP...`);
-          matchedCepFee = deliveryFees.find(df => {
-            const startStr = (df.cepStart || '').replace(/\D/g, '').padEnd(8, '0');
-            const endStr = (df.cepEnd || '').replace(/\D/g, '').padEnd(8, '9');
-            if (!startStr || !endStr || startStr.length < 5 || endStr.length < 5) return false;
-
-            const clientNum = parseInt(cleanCep, 10);
-            const startNum = parseInt(startStr, 10);
-            const endNum = parseInt(endStr, 10);
-
-            const isMatch = !isNaN(clientNum) && !isNaN(startNum) && !isNaN(endNum) && clientNum >= startNum && clientNum <= endNum;
-            diag.push(`🔍 Bloco CEP Bairro "${df.neighborhood}": DB [${df.cepStart} (${startStr}) até ${df.cepEnd} (${endStr})] VS digitado "${cleanCep}" -> ${isMatch ? '✅ MATCH!' : '❌ Fora'}`);
-            return isMatch;
-          });
-        }
-
-        if (matchedCepFee) {
-          diag.push(`🎉 Sucesso! Regra de CEP correspondida. Bairro: "${matchedCepFee.neighborhood}" (Taxa: R$ ${matchedCepFee.fee.toFixed(2)})`);
-          setNeighborhood(matchedCepFee.neighborhood);
-        } else if (foundBairro) {
-          diag.push(`Nenhuma regra de CEP exato ou faixa foi correspondida. Verificando regras baseadas no nome do Bairro...`);
-          const matched = deliveryFees.find(
-            (df) => {
-              const isMatch = df.neighborhood.trim().toLowerCase() === foundBairro.toLowerCase();
-              diag.push(`🔍 Nome do Bairro: DB "${df.neighborhood}" VS Correios "${foundBairro}" -> ${isMatch ? '✅ MATCH!' : '❌ Diferente'}`);
-              return isMatch;
-            }
-          );
-          if (matched) {
-            diag.push(`🎉 Encontrado por Nome de Bairro exato! Bairro: "${matched.neighborhood}" (Taxa: R$ ${matched.fee.toFixed(2)})`);
-            setNeighborhood(matched.neighborhood);
-          } else {
-            diag.push(`Bairro exato não encontrado. Tentando aproximação parcial do nome...`);
-            const partialMatched = deliveryFees.find(
-              (df) => {
-                const dbBairro = df.neighborhood.trim().toLowerCase();
-                const findBairro = foundBairro.toLowerCase();
-                const isMatch = findBairro.includes(dbBairro) || dbBairro.includes(findBairro);
-                diag.push(`   Aproximação: DB "${df.neighborhood}" VS Correios "${foundBairro}" -> ${isMatch ? '✅ MATCH!' : '❌ Diferente'}`);
-                return isMatch;
-              }
-            );
-            if (partialMatched) {
-              diag.push(`🎉 Encontrado por aproximação de Bairro! Bairro: "${partialMatched.neighborhood}" (Taxa: R$ ${partialMatched.fee.toFixed(2)})`);
-              setNeighborhood(partialMatched.neighborhood);
-            } else {
-              diag.push(`❌ Nenhum mapeamento de CEP ou Bairro correspondido.`);
-              setNeighborhood('');
-              setCepError(`Bairro ${foundBairro} não cadastrado nas taxas de entrega. Selecione abaixo.`);
-            }
-          }
+        if (matchedRule) {
+          diag.push(`🎉 Sucesso! Regra correspondida. Bairro: "${matchedRule.neighborhood}" (Taxa: R$ ${matchedRule.fee.toFixed(2)})`);
+          setNeighborhood(matchedRule.neighborhood);
         } else {
-          diag.push(`❌ CEP Geral/Único verificado de cidade com CEP Único e nenhuma regra de CEP exato/bloco correspondente.`);
+          diag.push(`❌ Nenhum mapeamento de CEP exato, faixa válida ou nome de bairro exato correspondido.`);
           setNeighborhood('');
-          setCepError(`Nenhuma taxa de entrega correspondente ao CEP digitado. Por favor, selecione a região correta no campo Bairro abaixo.`);
+          setCepError(foundBairro ? `Bairro ${foundBairro} não cadastrado nas taxas de entrega. Selecione abaixo.` : `Nenhuma taxa de entrega correspondente ao CEP digitado. Selecione o bairro abaixo.`);
         }
       } else {
         diag.push(`Aviso: Nenhuma regra de entrega cadastrada. Adicionando o bairro direto.`);
@@ -317,69 +262,8 @@ export default function Checkout({
   }, [paymentType, step]);
 
   const selectedNeighborhoodObj = useMemo(() => {
-    if (!deliveryFees) {
-      console.log("⚠️ [Fee Calculator] Nenhuma taxa de entrega configurada.");
-      return undefined;
-    }
-    const cleanCep = cep ? cep.replace(/\D/g, '') : '';
-    console.log(`📊 [Fee Calculator] Calculando taxa de entrega. CEP: "${cleanCep}" (limpo), Bairro: "${neighborhood}"`);
-    
-    if (cleanCep && cleanCep.length === 8) {
-      // 1. Match exact CEP
-      const exactMatch = deliveryFees.find(df => {
-        if (!df.exactCep) return false;
-        const exactClean = df.exactCep.replace(/\D/g, '');
-        const isMatch = exactClean === cleanCep;
-        console.log(`   - Comparando CEP Exato: DB "${df.exactCep}" (${exactClean}) VS CEP "${cleanCep}" -> ${isMatch ? '✅ MATCH' : '❌ Diferente'}`);
-        return isMatch;
-      });
-      if (exactMatch) {
-        console.log(`🎉 [Fee Calculator] Coincidência de CEP Exato encontrada para o bairro "${exactMatch.neighborhood}" com taxa de R$ ${exactMatch.fee}`);
-        return exactMatch;
-      }
-
-      // 2. Match CEP ranges (sorting by specificity: smallest interval first)
-      const matchingRanges = deliveryFees.filter(df => {
-        const startStr = (df.cepStart || '').replace(/\D/g, '').padEnd(8, '0');
-        const endStr = (df.cepEnd || '').replace(/\D/g, '').padEnd(8, '9');
-        if (!startStr || !endStr || startStr.length < 5 || endStr.length < 5) return false;
-
-        const clientNum = parseInt(cleanCep, 10);
-        const startNum = parseInt(startStr, 10);
-        const endNum = parseInt(endStr, 10);
-
-        const isMatch = !isNaN(clientNum) && !isNaN(startNum) && !isNaN(endNum) && clientNum >= startNum && clientNum <= endNum;
-        return isMatch;
-      });
-
-      if (matchingRanges.length > 0) {
-        // Sort by range size (endNum - startNum) ascending (most specific range first)
-        matchingRanges.sort((a, b) => {
-          const rangeA = parseInt((a.cepEnd || '').replace(/\D/g, '').padEnd(8, '9'), 10) - parseInt((a.cepStart || '').replace(/\D/g, '').padEnd(8, '0'), 10);
-          const rangeB = parseInt((b.cepEnd || '').replace(/\D/g, '').padEnd(8, '9'), 10) - parseInt((b.cepStart || '').replace(/\D/g, '').padEnd(8, '0'), 10);
-          return rangeA - rangeB;
-        });
-        const bestRange = matchingRanges[0];
-        console.log(`🎉 [Fee Calculator] Coincidência mais específica de Bloco CEP encontrada para o bairro "${bestRange.neighborhood}" com taxa de R$ ${bestRange.fee}`);
-        return bestRange;
-      }
-    }
-
-    // 3. Match neighborhood
-    const neighborhoodMatch = deliveryFees.find(
-      (item) => {
-        const isMatch = item.neighborhood.trim().toLowerCase() === neighborhood.trim().toLowerCase();
-        console.log(`   - Comparando Bairro: DB "${item.neighborhood}" VS Selecionado "${neighborhood}" -> ${isMatch ? '✅ MATCH' : '❌ Diferente'}`);
-        return isMatch;
-      }
-    );
-    if (neighborhoodMatch) {
-      console.log(`🎉 [Fee Calculator] Coincidência de Nome de Bairro encontrada para "${neighborhoodMatch.neighborhood}" com taxa de R$ ${neighborhoodMatch.fee}`);
-    } else {
-      console.log(`⚠️ [Fee Calculator] Nenhuma correspondência de CEP ou Bairro. Taxa padrão de R$ 5,00 será aplicada.`);
-    }
-    return neighborhoodMatch;
-  }, [deliveryFees, neighborhood, cep]);
+    return resolveDeliveryFeeRule(deliveryFees, cep, neighborhood);
+  }, [deliveryFees, cep, neighborhood]);
 
   const deliveryFee = deliveryType === 'delivery'
     ? (totalAmount >= 30.00 ? 0.00 : (selectedNeighborhoodObj ? selectedNeighborhoodObj.fee : 5.00))

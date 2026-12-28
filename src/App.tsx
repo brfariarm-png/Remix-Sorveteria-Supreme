@@ -129,7 +129,8 @@ function normalizeWeeklyHours(hours: any[]): DaySchedule[] {
   });
 }
 
-import { MENU_ITEMS, FLAVOR_OPTIONS, TOPPING_OPTIONS, STORE_CONFIG } from './data';
+import { MENU_ITEMS, FLAVOR_OPTIONS, TOPPING_OPTIONS, STORE_CONFIG, DETAILED_DELIVERY_FEES } from './data';
+import { resolveDeliveryFeeRule } from './utils/deliveryFeeHelper';
 import { cleanDescriptionForSingleSize } from './utils/description';
 import CupCustomizer from './components/CupCustomizer';
 import Checkout from './components/Checkout';
@@ -2413,7 +2414,6 @@ export default function App() {
     const orderId = `ord-${secureRandomHex()}-${Date.now()}`;
     
     const cleanCep = details.address.cep ? details.address.cep.replace(/\D/g, '') : '';
-    let selectedNeighborhoodObj = undefined;
 
     console.log("=== 🔍 INICIANDO DIAGNÓSTICO DE VALIDAÇÃO DE CEP NO PEDIDO ===");
     console.log(`- ID do Pedido: ${orderId}`);
@@ -2421,59 +2421,12 @@ export default function App() {
     console.log(`- Bairro Digitado pelo Cliente: "${details.address.neighborhood}"`);
     console.log(`- Regras de entrega registradas no Firestore:`, storeSettings.deliveryFees || []);
 
-    if (cleanCep && cleanCep.length === 8 && storeSettings.deliveryFees) {
-      console.log("➡️ Etapa 1: Buscando correspondência por CEP Exato...");
-      selectedNeighborhoodObj = storeSettings.deliveryFees.find((df: any) => {
-        if (!df.exactCep) return false;
-        const exactClean = df.exactCep.replace(/\D/g, '');
-        const isMatch = exactClean === cleanCep;
-        console.log(`   - Testando CEP Exato: DB "${df.exactCep}" (${exactClean}) contra Cliente "${cleanCep}" | Match: ${isMatch}`);
-        return isMatch;
-      });
+    const selectedNeighborhoodObj = resolveDeliveryFeeRule(storeSettings.deliveryFees, cleanCep, details.address.neighborhood);
 
-      if (selectedNeighborhoodObj) {
-        console.log(`🎉 Sucesso na Etapa 1! CEP Exato correspondido para o Bairro: "${selectedNeighborhoodObj.neighborhood}" (Taxa: R$ ${selectedNeighborhoodObj.fee})`);
-      } else {
-        console.log("➡️ Etapa 2: CEP Exato não encontrado. Buscando correspondência em Lotes/Faixas de CEP...");
-        selectedNeighborhoodObj = storeSettings.deliveryFees.find((df: any) => {
-          const startStr = (df.cepStart || '').replace(/\D/g, '').padEnd(8, '0');
-          const endStr = (df.cepEnd || '').replace(/\D/g, '').padEnd(8, '9');
-          if (!startStr || !endStr || startStr.length < 5 || endStr.length < 5) {
-            console.log(`   - Ignorando regra de CEP em "${df.neighborhood}" porque cepStart ou cepEnd estão com comprimento incorreto.`);
-            return false;
-          }
-          const clientNum = parseInt(cleanCep, 10);
-          const startNum = parseInt(startStr, 10);
-          const endNum = parseInt(endStr, 10);
-
-          const isMatch = !isNaN(clientNum) && !isNaN(startNum) && !isNaN(endNum) && clientNum >= startNum && clientNum <= endNum;
-          console.log(`   - Testando Faixa de CEP [Bairro: ${df.neighborhood}]: DB De "${df.cepStart}" (${startStr}) até "${df.cepEnd}" (${endStr}) contra Cliente "${cleanCep}" | Match: ${isMatch}`);
-          return isMatch;
-        });
-
-        if (selectedNeighborhoodObj) {
-          console.log(`🎉 Sucesso na Etapa 2! Faixa/Lote de CEP correspondida para o Bairro: "${selectedNeighborhoodObj.neighborhood}" (Taxa: R$ ${selectedNeighborhoodObj.fee})`);
-        } else {
-          console.log("❌ Nenhuma regra de CEP exato ou faixa foi correspondida.");
-        }
-      }
-    }
-
-    if (!selectedNeighborhoodObj && storeSettings.deliveryFees) {
-      console.log("➡️ Etapa 3: Buscando correspondência pelo nome do Bairro...");
-      selectedNeighborhoodObj = storeSettings.deliveryFees.find((item: any) => {
-        const itemBairro = (item.neighborhood || '').trim().toLowerCase();
-        const clientBairro = (details.address.neighborhood || '').trim().toLowerCase();
-        const isMatch = itemBairro === clientBairro;
-        console.log(`   - Testando Nome do Bairro: DB "${item.neighborhood}" contra Cliente "${details.address.neighborhood}" | Match: ${isMatch}`);
-        return isMatch;
-      });
-
-      if (selectedNeighborhoodObj) {
-        console.log(`🎉 Sucesso na Etapa 3! Nome do Bairro correspondido: "${selectedNeighborhoodObj.neighborhood}" (Taxa: R$ ${selectedNeighborhoodObj.fee})`);
-      } else {
-        console.log("❌ Nenhuma regra de Nome de Bairro correspondida.");
-      }
+    if (selectedNeighborhoodObj) {
+      console.log(`🎉 Sucesso! Regra correspondida no pedido: Bairro "${selectedNeighborhoodObj.neighborhood}" (Taxa: R$ ${selectedNeighborhoodObj.fee})`);
+    } else {
+      console.log(`❌ Nenhuma regra de entrega correspondida no pedido.`);
     }
 
     const baseDeliveryFee = details.deliveryType === 'delivery'
@@ -3252,8 +3205,6 @@ export default function App() {
               }}
               onSimulateStatusProgress={isAdmin ? handleForceStatusAdvance : undefined}
               storeSettings={storeSettings}
-              toppingOptions={toppingOptions}
-              flavorOptions={flavorOptions}
             />
           </div>
         )}
@@ -5690,16 +5641,39 @@ E-mail: ${storeSettings.email}`;
                             Compare sua lista original e pedidos recentes lado a lado, importe novas regras com mesclagem (merge) por CEP e recupere versões anteriores do histórico.
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProposalFees(JSON.parse(JSON.stringify(storeSettings.deliveryFees || ORIGINAL_DELIVERY_FEES)));
-                            setShowDeliveryRestoreModal(true);
-                          }}
-                          className="px-4 py-2 bg-white text-rose-600 hover:bg-rose-50 font-black rounded-xl text-xs shadow transition-all cursor-pointer flex-shrink-0"
-                        >
-                          Abrir Painel de Restauração ⚡
-                        </button>
+                        <div className="flex gap-2 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm("⚠️ Deseja substituir as taxas atuais pela lista oficial de 33 bairros? Um backup será salvo no histórico.")) {
+                                saveDeliveryHistoryBackup(storeSettings.deliveryFees || []);
+                                const updated = {
+                                  ...storeSettings,
+                                  deliveryFees: JSON.parse(JSON.stringify(DETAILED_DELIVERY_FEES)),
+                                  updatedAt: new Date().toISOString()
+                                };
+                                setStoreSettings(updated);
+                                if (isAdmin) {
+                                  handleSaveStoreSettingsToFirestore(updated);
+                                }
+                                alert("Taxas de entrega substituídas pela lista oficial com sucesso! Backup salvo.");
+                              }
+                            }}
+                            className="px-3 py-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black rounded-xl text-xs shadow transition-all cursor-pointer"
+                          >
+                            Carregar 33 Bairros Oficiais 📋
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProposalFees(JSON.parse(JSON.stringify(storeSettings.deliveryFees || DETAILED_DELIVERY_FEES)));
+                              setShowDeliveryRestoreModal(true);
+                            }}
+                            className="px-4 py-2 bg-white text-rose-600 hover:bg-rose-50 font-black rounded-xl text-xs shadow transition-all cursor-pointer"
+                          >
+                            Abrir Painel de Restauração ⚡
+                          </button>
+                        </div>
                       </div>
 
                       <div className="flex justify-between items-center border-b border-rose-50/50 pb-2">
