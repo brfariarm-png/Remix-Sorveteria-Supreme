@@ -1504,6 +1504,7 @@ export default function App() {
 
   // Order dashboard filtering and search states
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'waiting' | 'preparing' | 'delivering' | 'completed'>('all');
+  const [orderDeliveryFilter, setOrderDeliveryFilter] = useState<'all' | 'delivery' | 'pickup'>('all');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
 
   const getOpenWhatsAppUrl = (phoneRaw: string) => {
@@ -3802,40 +3803,61 @@ export default function App() {
                         />
                       </div>
 
-                      {/* Status Tab Filters */}
-                      <div className="flex flex-wrap gap-1.5 w-full md:w-auto items-center justify-end">
-                        {(['all', 'waiting', 'preparing', 'delivering', 'completed'] as const).map((filter) => (
-                          <button
-                            key={filter}
-                            onClick={() => setOrderStatusFilter(filter)}
-                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all select-none cursor-pointer ${
-                              orderStatusFilter === filter
-                                ? 'bg-rose-500 text-white shadow-xs'
-                                : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 border border-slate-200/40'
-                            }`}
-                          >
-                            {filter === 'all' ? 'Ver Todos' :
-                             filter === 'waiting' ? '⌛ Pendentes' :
-                             filter === 'preparing' ? '🥣 Preparo' :
-                             filter === 'delivering' ? '🛵 A Caminho' : '✅ Entregues'}
-                          </button>
-                        ))}
+                      {/* Delivery Type & Status Tab Filters */}
+                      <div className="space-y-2 w-full">
+                        <div className="flex flex-wrap gap-1.5 items-center">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Tipo:</span>
+                          {(['all', 'delivery', 'pickup'] as const).map((dType) => (
+                            <button
+                              key={dType}
+                              onClick={() => setOrderDeliveryFilter(dType)}
+                              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all select-none cursor-pointer ${
+                                orderDeliveryFilter === dType
+                                  ? 'bg-indigo-650 text-white shadow-xs'
+                                  : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 border border-slate-200/40'
+                              }`}
+                            >
+                              {dType === 'all' ? '🌐 Todos os Tipos' : dType === 'delivery' ? '🛵 Entrega' : '🛍️ Retirada / Balcão'}
+                            </button>
+                          ))}
+                        </div>
 
-                        {/* Batch conclude action button */}
-                        {orders.filter(o => o.status !== 'completed' && !(o as any).archived).length > 0 && (
-                          <button
-                            onClick={handleConcludeAllOrders}
-                            className={`px-3.5 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all select-none cursor-pointer flex items-center gap-1 shadow-sm border border-emerald-650/30 hover:scale-[1.01] active:scale-[0.99] ${
-                              isConfirmingConcludeAll 
-                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/10' 
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/10'
-                            }`}
-                          >
-                            {isConfirmingConcludeAll 
-                              ? '⚠️ Confirmar Conclusão' 
-                              : `✅ Concluir Todos (${orders.filter(o => o.status !== 'completed' && !(o as any).archived).length})`}
-                          </button>
-                        )}
+                        <div className="flex flex-wrap gap-1.5 items-center justify-between">
+                          <div className="flex flex-wrap gap-1.5">
+                            {(['all', 'waiting', 'preparing', 'delivering', 'completed'] as const).map((filter) => (
+                              <button
+                                key={filter}
+                                onClick={() => setOrderStatusFilter(filter)}
+                                className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all select-none cursor-pointer ${
+                                  orderStatusFilter === filter
+                                    ? 'bg-rose-500 text-white shadow-xs'
+                                    : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 border border-slate-200/40'
+                                }`}
+                              >
+                                {filter === 'all' ? 'Ver Todos' :
+                                 filter === 'waiting' ? '⌛ Pendentes' :
+                                 filter === 'preparing' ? '🥣 Preparo' :
+                                 filter === 'delivering' ? '🛵 A Caminho' : '✅ Entregues'}
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Batch conclude action button */}
+                          {orders.filter(o => o.status !== 'completed' && !(o as any).archived).length > 0 && (
+                            <button
+                              onClick={handleConcludeAllOrders}
+                              className={`px-3.5 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all select-none cursor-pointer flex items-center gap-1 shadow-sm border border-emerald-650/30 hover:scale-[1.01] active:scale-[0.99] ${
+                                isConfirmingConcludeAll 
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/10' 
+                                  : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/10'
+                              }`}
+                            >
+                              {isConfirmingConcludeAll 
+                                ? '⚠️ Confirmar Conclusão' 
+                                : `✅ Concluir Todos (${orders.filter(o => o.status !== 'completed' && !(o as any).archived).length})`}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -3890,7 +3912,8 @@ export default function App() {
                           o.details.customerPhone.includes(orderSearchQuery)
                         );
                         const matchesStatus = orderStatusFilter === 'all' ? true : o.status === orderStatusFilter;
-                        return matchesSearch && matchesStatus;
+                        const matchesDeliveryType = orderDeliveryFilter === 'all' ? true : (o.details.deliveryType === orderDeliveryFilter);
+                        return matchesSearch && matchesStatus && matchesDeliveryType;
                       })
                     : (customerSubTab === 'active'
                         ? orders.filter(o => o.status !== 'completed' && !(o as any).archived)
@@ -3900,7 +3923,12 @@ export default function App() {
                     <div key={o.id} className="bg-white rounded-2xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between hover:shadow-md transition-all space-y-4 text-left">
                       <div className="flex justify-between items-start gap-2 border-b border-rose-50/50 pb-3">
                         <div>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">ID: {o.id.slice(-6).toUpperCase()}</span>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">ID: {o.id.slice(-6).toUpperCase()}</span>
+                            <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${o.details.deliveryType === 'delivery' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}`}>
+                              {o.details.deliveryType === 'delivery' ? '🛵 Entrega' : '🛍️ Retirada / Balcão'}
+                            </span>
+                          </div>
                           <h4 className="font-extrabold text-slate-800 text-sm leading-snug">{o.details.customerName}</h4>
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                              <span>📱 {o.details.customerPhone}</span>
@@ -4176,7 +4204,8 @@ export default function App() {
                         o.details.customerPhone.includes(orderSearchQuery)
                       );
                       const matchesStatus = orderStatusFilter === 'all' ? true : o.status === orderStatusFilter;
-                      return matchesSearch && matchesStatus;
+                      const matchesDeliveryType = orderDeliveryFilter === 'all' ? true : (o.details.deliveryType === orderDeliveryFilter);
+                      return matchesSearch && matchesStatus && matchesDeliveryType;
                     })
                   : (customerSubTab === 'active'
                       ? orders.filter(o => o.status !== 'completed' && !(o as any).archived)
