@@ -25,6 +25,8 @@ interface AdminPDVProps {
   onClose?: () => void;
   flavorOptions?: any[];
   toppingOptions?: any[];
+  openTableTabs?: Record<string, { items: CartItem[]; customerName: string; createdAt: string }>;
+  onSaveTableTab?: (tabs: Record<string, { items: CartItem[]; customerName: string; createdAt: string }>) => void;
 }
 
 export default function AdminPDV({ 
@@ -33,7 +35,9 @@ export default function AdminPDV({
   menuItems, 
   onClose,
   flavorOptions = FLAVOR_OPTIONS,
-  toppingOptions = TOPPING_OPTIONS
+  toppingOptions = TOPPING_OPTIONS,
+  openTableTabs = {},
+  onSaveTableTab
 }: AdminPDVProps) {
   // Toggle for Immersive Full Screen layout versus embedded window
   const [isFullscreen, setIsFullscreen] = useState(true);
@@ -386,6 +390,31 @@ export default function AdminPDV({
 
   // Handle final checkout submit
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSaveTableTabOnly = () => {
+    if (!selectedTable) {
+      alert("Selecione uma mesa primeiro!");
+      return;
+    }
+    if (pdvCart.length === 0) {
+      alert("Carrinho vazio. Adicione itens para salvar na comanda da mesa.");
+      return;
+    }
+    if (onSaveTableTab) {
+      const updated = {
+        ...openTableTabs,
+        [selectedTable]: {
+          items: pdvCart,
+          customerName: selectedTable,
+          createdAt: openTableTabs?.[selectedTable]?.createdAt || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        }
+      };
+      onSaveTableTab(updated);
+    }
+    setPdvCart([]);
+    setSelectedTable('');
+    alert(`Comanda da ${selectedTable} salva com sucesso! Os itens ficaram registrados para pagamento posterior.`);
+  };
 
   const handlePDVSubmit = async (shouldPrint: boolean) => {
     if (pdvCart.length === 0) {
@@ -781,23 +810,38 @@ export default function AdminPDV({
                 )}
               </label>
               <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-                {['Mesa 01', 'Mesa 02', 'Mesa 03', 'Mesa 04', 'Mesa 05', 'Mesa 06', 'Mesa 07', 'Mesa 08', 'Mesa 09', 'Mesa 10', 'Mesa 11', 'Mesa 12'].map((tbl) => (
-                  <button
-                    key={tbl}
-                    type="button"
-                    onClick={() => {
-                      setSelectedTable(tbl);
-                      setCustomerName(tbl);
-                    }}
-                    className={`px-2 py-1 rounded-lg text-[9.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                      selectedTable === tbl
-                        ? 'bg-rose-600 text-white shadow-sm scale-105'
-                        : 'bg-white hover:bg-rose-100/60 text-slate-700 border border-slate-200'
-                    }`}
-                  >
-                    {tbl}
-                  </button>
-                ))}
+                {['Mesa 01', 'Mesa 02', 'Mesa 03', 'Mesa 04', 'Mesa 05', 'Mesa 06', 'Mesa 07', 'Mesa 08', 'Mesa 09', 'Mesa 10', 'Mesa 11', 'Mesa 12'].map((tbl) => {
+                  const hasOpenTab = openTableTabs?.[tbl];
+                  return (
+                    <button
+                      key={tbl}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTable(tbl);
+                        setCustomerName(tbl);
+                        if (hasOpenTab?.items) {
+                          setPdvCart(hasOpenTab.items);
+                        } else {
+                          setPdvCart([]);
+                        }
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg text-[9.5px] font-black uppercase tracking-wider transition-all cursor-pointer relative ${
+                        selectedTable === tbl
+                          ? 'bg-rose-600 text-white shadow-sm scale-105'
+                          : hasOpenTab
+                            ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-white hover:bg-rose-100/60 text-slate-700 border border-slate-200'
+                      }`}
+                    >
+                      {tbl}
+                      {hasOpenTab && (
+                        <span className="absolute -top-1 -right-1 bg-emerald-600 text-white text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow">
+                          {hasOpenTab.items.reduce((s: number, i: any) => s + i.quantity, 0)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -1055,24 +1099,37 @@ export default function AdminPDV({
                 </div>
 
                 {/* Confirm buttons */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => handlePDVSubmit(true)}
-                    disabled={isSubmitting}
-                    className="py-3 px-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-700/60 font-black text-[10px] uppercase tracking-wider text-white transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200"
-                  >
-                    <Printer className="w-3.5 h-3.5 shrink-0" />
-                    <span>Confirmar + Cupom</span>
-                  </button>
+                <div className="grid grid-cols-1 gap-2">
+                  {selectedTable && (
+                    <button
+                      type="button"
+                      onClick={handleSaveTableTabOnly}
+                      disabled={isSubmitting || pdvCart.length === 0}
+                      className="py-3 px-2 bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-[10px] uppercase tracking-wider transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
+                    >
+                      <span>🪑 Salvar na Comanda da {selectedTable} (Pagar Depois)</span>
+                    </button>
+                  )}
 
-                  <button
-                    onClick={() => handlePDVSubmit(false)}
-                    disabled={isSubmitting}
-                    className="py-3 px-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-950 font-black text-[10px] uppercase tracking-wider text-white transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>Apenas Registrar</span>
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => handlePDVSubmit(true)}
+                      disabled={isSubmitting || pdvCart.length === 0}
+                      className="py-3 px-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-700/60 font-black text-[10px] uppercase tracking-wider text-white transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200"
+                    >
+                      <Printer className="w-3.5 h-3.5 shrink-0" />
+                      <span>{selectedTable ? '💳 Fechar & Pagar' : 'Confirmar + Cupom'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => handlePDVSubmit(false)}
+                      disabled={isSubmitting || pdvCart.length === 0}
+                      className="py-3 px-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-950 font-black text-[10px] uppercase tracking-wider text-white transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span>{selectedTable ? 'Fechar Mesa' : 'Apenas Registrar'}</span>
+                    </button>
+                  </div>
                 </div>
 
               </div>

@@ -1507,6 +1507,23 @@ export default function App() {
   const [orderDeliveryFilter, setOrderDeliveryFilter] = useState<'all' | 'delivery' | 'pickup'>('all');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
 
+  const [openTableTabs, setOpenTableTabs] = useState<Record<string, { items: CartItem[]; customerName: string; createdAt: string }>>(() => {
+    try {
+      const saved = localStorage.getItem('supreme_open_table_tabs');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('supreme_open_table_tabs', JSON.stringify(openTableTabs));
+    } catch (e) {
+      console.error("Error saving open table tabs:", e);
+    }
+  }, [openTableTabs]);
+
   const getOpenWhatsAppUrl = (phoneRaw: string) => {
     let digits = phoneRaw.replace(/\D/g, '');
     if (!digits.startsWith('55') && digits.length >= 10 && digits.length <= 11) {
@@ -2516,6 +2533,16 @@ export default function App() {
         return next;
       });
 
+      const possibleTableName = orderToSave.details.customerName;
+      if (possibleTableName && possibleTableName.startsWith('Mesa ')) {
+        setOpenTableTabs((prev) => {
+          if (!prev[possibleTableName]) return prev;
+          const next = { ...prev };
+          delete next[possibleTableName];
+          return next;
+        });
+      }
+
       if (shouldPrint) {
         try {
           printOrderReceipt(orderToSave, storeSettings);
@@ -3456,6 +3483,8 @@ export default function App() {
                         onClose={() => setAdminSubTab('orders')} 
                         flavorOptions={flavorOptions}
                         toppingOptions={toppingOptions}
+                        openTableTabs={openTableTabs}
+                        onSaveTableTab={(tabs) => setOpenTableTabs(tabs)}
                       />
                     ) : adminSubTab === 'fechamento' ? (
                       <AdminFechamento 
