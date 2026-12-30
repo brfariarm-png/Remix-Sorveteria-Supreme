@@ -83,6 +83,7 @@ export default function AdminPDV({
   const [cashReceived, setCashReceived] = useState('');
   const [initialStatus, setInitialStatus] = useState<OrderStatus>('waiting'); // Default to waiting so it appears in active orders queue
   const [generalNotes, setGeneralNotes] = useState('');
+  const [selectedTable, setSelectedTable] = useState<string>('');
 
   // Customizable Cup Modal state (uses identical CupCustomizer as Web Menu)
   const [customizingItem, setCustomizingItem] = useState<MenuItem | null>(null);
@@ -413,15 +414,15 @@ export default function AdminPDV({
       status: initialStatus,
       timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
       details: {
-        customerName: customerName.trim() || 'Cliente de Balcão',
-        customerPhone: customerPhone.trim() || 'Balcão / Interno',
+        customerName: customerName.trim() || (selectedTable ? selectedTable : 'Cliente de Balcão'),
+        customerPhone: customerPhone.trim() || (selectedTable ? `Comanda ${selectedTable}` : 'Balcão / Interno'),
         deliveryType: deliveryType,
         address: {
-          street: customerAddress.trim() || (deliveryType === 'delivery' ? 'Endereço não informado' : 'Balcão da Loja'),
+          street: selectedTable ? `Atendimento na ${selectedTable}` : (customerAddress.trim() || (deliveryType === 'delivery' ? 'Endereço não informado' : 'Balcão da Loja')),
           number: 'S/N',
-          neighborhood: deliveryType === 'delivery' ? 'Delivery' : 'Atendimento no Balcão',
+          neighborhood: selectedTable ? 'Salão / Mesas' : (deliveryType === 'delivery' ? 'Delivery' : 'Atendimento no Balcão'),
           city: storeSettings?.city || 'Monte Mor',
-          reference: deliveryType === 'delivery' ? 'Pedido Balcão com Entrega' : 'Frente de Caixa (PDV) 👑'
+          reference: selectedTable ? `Comanda ${selectedTable}` : (deliveryType === 'delivery' ? 'Pedido Balcão com Entrega' : 'Frente de Caixa (PDV) 👑')
         },
         paymentType: paymentType
       }
@@ -437,6 +438,7 @@ export default function AdminPDV({
       setCustomerAddress('');
       setCashReceived('');
       setGeneralNotes('');
+      setSelectedTable('');
       if (onClose) {
         onClose();
       }
@@ -862,6 +864,44 @@ export default function AdminPDV({
             {pdvCart.length > 0 && (
               <div className="p-4 border-t border-slate-150 bg-slate-50/95 space-y-3 flex-shrink-0">
                 
+                {/* Table Comanda Quick Selector */}
+                <div className="space-y-1">
+                  <label className="text-[8.5px] font-black uppercase tracking-wider text-rose-600 block flex items-center justify-between">
+                    <span>🪑 Comanda de Mesa (Selecione ou Balcão)</span>
+                    {selectedTable && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTable('');
+                          setCustomerName('Cliente Balcão');
+                        }}
+                        className="text-[8px] text-slate-400 hover:text-rose-600 underline font-bold cursor-pointer"
+                      >
+                        Limpar Mesa (Balcão)
+                      </button>
+                    )}
+                  </label>
+                  <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto p-1 bg-white border border-slate-250 rounded-xl">
+                    {['Mesa 01', 'Mesa 02', 'Mesa 03', 'Mesa 04', 'Mesa 05', 'Mesa 06', 'Mesa 07', 'Mesa 08', 'Mesa 09', 'Mesa 10', 'Mesa 11', 'Mesa 12'].map((tbl) => (
+                      <button
+                        key={tbl}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTable(tbl);
+                          setCustomerName(tbl);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[9.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                          selectedTable === tbl
+                            ? 'bg-rose-500 text-white shadow-xs'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {tbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Accordion form fields */}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-0.5">
