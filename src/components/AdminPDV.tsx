@@ -17,6 +17,7 @@ import { secureRandomHex } from '../utils/secureId';
 import { cleanDescriptionForSingleSize } from '../utils/description';
 import LazyImage from './LazyImage';
 import CupCustomizer from './CupCustomizer';
+import { printOrderReceipt } from '../utils/printHelper';
 
 interface AdminPDVProps {
   onPlacePDVOrder: (order: Order, shouldPrint: boolean) => Promise<void>;
@@ -391,7 +392,7 @@ export default function AdminPDV({
   // Handle final checkout submit
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSaveTableTabOnly = () => {
+  const handleSaveTableTabOnly = (shouldPrintKitchen: boolean = false) => {
     if (!selectedTable) {
       alert("Selecione uma mesa primeiro!");
       return;
@@ -400,20 +401,51 @@ export default function AdminPDV({
       alert("Carrinho vazio. Adicione itens para salvar na comanda da mesa.");
       return;
     }
+    const cleanCustomerName = customerName || selectedTable;
     if (onSaveTableTab) {
       const updated = {
         ...openTableTabs,
         [selectedTable]: {
           items: pdvCart,
-          customerName: selectedTable,
+          customerName: cleanCustomerName,
           createdAt: openTableTabs?.[selectedTable]?.createdAt || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
         }
       };
       onSaveTableTab(updated);
     }
+
+    if (shouldPrintKitchen) {
+      try {
+        const partialOrder: Order = {
+          id: `ord-table-partial-${selectedTable.replace(/\s+/g, '')}-${Date.now()}`,
+          items: pdvCart,
+          total: cartSubtotal,
+          status: 'preparing',
+          timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          source: 'balcão',
+          details: {
+            customerName: cleanCustomerName,
+            customerPhone: `Comanda ${selectedTable}`,
+            deliveryType: 'pickup',
+            address: {
+              street: `Comanda / Pedido Parcial na ${selectedTable}`,
+              number: 'S/N',
+              neighborhood: 'Salão / Mesas',
+              city: storeSettings?.city || 'Monte Mor',
+              reference: `Parcial Cozinha - ${selectedTable}`
+            },
+            paymentType: paymentType
+          }
+        };
+        printOrderReceipt(partialOrder, storeSettings);
+      } catch (err) {
+        console.error("Print kitchen partial error:", err);
+      }
+    }
+
     setPdvCart([]);
     setSelectedTable('');
-    alert(`Comanda da ${selectedTable} salva com sucesso! Os itens ficaram registrados para pagamento posterior.`);
+    alert(`Comanda da ${selectedTable} atualizada com sucesso! Itens registrados para pagamento posterior.`);
   };
 
   const handlePDVSubmit = async (shouldPrint: boolean) => {
@@ -818,7 +850,7 @@ export default function AdminPDV({
                       type="button"
                       onClick={() => {
                         setSelectedTable(tbl);
-                        setCustomerName(tbl);
+                        setCustomerName(hasOpenTab?.customerName ? `${tbl} (${hasOpenTab.customerName})` : tbl);
                         if (hasOpenTab?.items) {
                           setPdvCart(hasOpenTab.items);
                         } else {
@@ -843,6 +875,22 @@ export default function AdminPDV({
                   );
                 })}
               </div>
+
+              {selectedTable && (
+                <div className="pt-1">
+                  <input
+                    type="text"
+                    placeholder="Nome do cliente na mesa (Opcional, ex: João)..."
+                    value={customerName.replace(`${selectedTable}`, '').replace(/^[\s(-]+/, '').replace(/[)]+$/, '').trim() || ''}
+                    onChange={(e) => {
+                      const val = e.target.value.trim();
+                      const finalName = val ? `${selectedTable} (${val})` : selectedTable;
+                      setCustomerName(finalName);
+                    }}
+                    className="w-full text-[10px] px-2 py-1 bg-white border border-rose-200 rounded-lg outline-none font-bold text-slate-700"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Receipt dynamic scrolling itemization tape */}
@@ -1101,14 +1149,25 @@ export default function AdminPDV({
                 {/* Confirm buttons */}
                 <div className="grid grid-cols-1 gap-2">
                   {selectedTable && (
-                    <button
-                      type="button"
-                      onClick={handleSaveTableTabOnly}
-                      disabled={isSubmitting || pdvCart.length === 0}
-                      className="py-3 px-2 bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-[10px] uppercase tracking-wider transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
-                    >
-                      <span>🪑 Salvar na Comanda da {selectedTable} (Pagar Depois)</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleSaveTableTabOnly(true)}
+                        disabled={isSubmitting || pdvCart.length === 0}
+                        className="py-2.5 px-1.5 bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-[9.5px] uppercase tracking-wider transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1 shadow-sm"
+                      >
+                        <Printer className="w-3 h-3 shrink-0" />
+                        <span>Salvar & Imprimir Parcial</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveTableTabOnly(false)}
+                        disabled={isSubmitting || pdvCart.length === 0}
+                        className="py-2.5 px-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-[9.5px] uppercase tracking-wider transition-all rounded-xl cursor-pointer flex items-center justify-center gap-1 shadow-sm"
+                      >
+                        <span>Salvar (Sem Imprimir)</span>
+                      </button>
+                    </div>
                   )}
 
                   <div className="grid grid-cols-2 gap-2">
